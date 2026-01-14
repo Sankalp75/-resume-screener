@@ -1,0 +1,31 @@
+Software Engineer
+
+We are seeking a talented and passionate Software Engineer to join our dynamic team. In this role, you will be responsible for designing, developing, and maintaining high-quality software solutions. You will work closely with product managers, designers, and other engineers to deliver innovative products that meet our users' needs.
+
+Responsibilities:
+
+- Design, develop, test, deploy, and maintain scalable and robust software applications.
+- Write clean, efficient, and well-documented code.
+- Participate in code reviews to ensure code quality and adherence to best practices.
+- Collaborate with cross-functional teams to define, design, and ship new features.
+- Troubleshoot and debug issues, identify root causes, and implement solutions.
+- Continuously discover, evaluate, and implement new technologies to maximize development efficiency.
+- Contribute to all phases of the development lifecycle.
+
+Qualifications:
+
+- Bachelor's or Master's degree in Computer Science, Software Engineering, or a related field.
+- Proven experience as a Software Engineer or similar role.
+- Proficiency in one or more programming languages (e.g., Python, Java, C++, JavaScript, Go).
+- Experience with software development methodologies (e.g., Agile, Scrum).
+- Familiarity with database technologies (SQL, NoSQL).
+- Understanding of version control systems (e.g., Git).
+- Strong problem-solving skills and attention to detail.
+- Excellent communication and teamwork abilities.
+
+Bonus Points:
+
+- Experience with cloud platforms (AWS, Azure, GCP).
+- Familiarity with front-end frameworks (React, Angular, Vue.js) or back-end frameworks (Node.js, Spring Boot, Django, Flask).
+- Knowledge of CI/CD pipelines.
+- Experience with containerization technologies (Docker, Kubernetes).

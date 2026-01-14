@@ -1,0 +1,6 @@
+PyPDF2
+google-generativeai
+qwenai
+python-dotenv
+ollama
+fpdf2
