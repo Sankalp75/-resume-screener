@@ -1,6 +1,16 @@
-PyPDF2
-google-generativeai
-qwenai
-python-dotenv
-ollama
-fpdf2
+# Pinned dependencies for the resume screener.
+#
+# PDF parsing: `pypdf` is the maintained successor to `PyPDF2`.
+pypdf>=4.0.0,<7.0.0
+
+# Google Gemini: `google-genai` (the old `google-generativeai` is deprecated).
+google-genai>=1.0.0,<2.0.0
+
+# Local LLM backend (only needed when using --agent ollama).
+ollama>=0.4.0,<1.0.0
+
+# .env loading.
+python-dotenv>=1.0.0,<2.0.0
+
+# Sample resume generation (generate_resumes.py).
+fpdf2>=2.7.9,<3.0.0

@@ -1,4 +1,9 @@
+"""Generate sample PDF resumes for testing the screener."""
+
+import os
+
 from fpdf import FPDF
+from fpdf.enums import Align, XPos, YPos
 
 # Resume 1 Content
 resume1_content = """
@@ -54,13 +59,31 @@ Skills
 - Tools & Technologies: Docker, Kubernetes, Git, Jenkins
 """
 
+
 def create_pdf(filename, content):
+    """Write `content` to a PDF, wrapping long lines and creating output dirs."""
+    directory = os.path.dirname(filename)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+
     pdf = FPDF()
+    pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
-    pdf.set_font("Arial", size=12)
-    for line in content.split('\n'):
-        pdf.cell(200, 10, txt=line, ln=True, align='L')
+    pdf.set_font("helvetica", size=12)
+    pdf.set_margins(15, 15, 15)
+
+    for line in content.split("\n"):
+        if line.strip() == "":
+            pdf.ln(4)  # blank line between sections
+            continue
+        pdf.multi_cell(
+            0, 6, text=line,
+            align=Align.L,
+            new_x=XPos.LMARGIN, new_y=YPos.NEXT,
+        )
+
     pdf.output(filename)
+
 
 if __name__ == "__main__":
     create_pdf("resumes/john_doe_resume.pdf", resume1_content)

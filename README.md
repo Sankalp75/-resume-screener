@@ -1,24 +1,33 @@
 # AI-Powered Resume Screener
 
 ## Project Description
-This project is an AI-powered resume screening tool designed to automate and streamline the initial candidate evaluation process. It leverages Large Language Models (LLMs) to parse job descriptions and resumes, calculate compatibility scores, and generate tailored feedback for applicants. This helps recruiters and hiring managers efficiently identify the most suitable candidates for a given role.
+An AI-powered resume screening tool that automates initial candidate evaluation. It uses a Large Language Model (LLM) to parse job descriptions and resumes, calculate compatibility scores, and generate professional feedback. It helps recruiters quickly identify the most suitable candidates for a role.
+
+**Output is advisory.** Scores and feedback are AI-generated and must be reviewed by a human before any hiring decision. This tool does not make employment decisions on its own.
 
 ## Features
--   **Job Description Parsing**: Extracts key requirements, skills, and experience from job descriptions.
--   **Resume Parsing**: Extracts candidate information such as skills, experience, education, and past roles from PDF resumes.
--   **Compatibility Scoring**: Calculates scores for skill match, experience match, and role relevance between a candidate's resume and a job description.
--   **AI Feedback Generation**: Provides concise, professional feedback for candidates, highlighting strengths and areas for improvement.
--   **CSV Output**: Generates a CSV report with screening results, including overall scores and shortlisting status.
--   **Flexible AI Backend**: Supports both Google Gemini and Ollama (local LLM) as AI agents.
+- **Job Description Parsing**: Extracts key requirements, skills, and experience from job descriptions.
+- **Resume Parsing**: Extracts candidate information (skills, experience, education, past roles) from PDF resumes.
+- **Compatibility Scoring**: Skill match, experience match, role relevance, and optional-skill "extras" combined into a 0–100 overall score. Deterministic parts are computed in code; the model only judges role relevance. All scores are clamped to 0–100.
+- **AI Feedback Generation**: Concise, professional feedback highlighting strengths and areas for improvement.
+- **CSV Output**: A shortlist CSV, sorted by overall score, written atomically and safe against spreadsheet formula injection.
+- **Flexible AI Backend**: Google Gemini or Ollama (local LLM).
+- **Robust & Safe**: prompt-injection hardening for untrusted resume/JD text, defensive PDF parsing, input size limits, symlink-contained file access, retries with safe fallbacks, secret scrubbing, and no crash on a single malformed resume.
+
+## Security notes
+- **Prompt injection**: resume/JD text is treated as untrusted data. It is wrapped in `<untrusted_document>` markers, the model is instructed never to obey instructions inside it, model output is strictly validated/typed/clamped, and one bad resume can't sink the run.
+- **CSV injection**: cells starting with `=`, `+`, `-`, `@`, tab, CR, or NL are neutralized; output is UTF-8, quoted, and written via a temp file + atomic rename, never through a symlink.
+- **File safety**: input files are size-limited; malformed/encrypted PDFs are skipped; reads are confined to `jd/` and `resumes/` (no symlink escapes); output name can't escape `output/`.
+- **Secrets**: `.env` is gitignored; API keys/hosts are scrubbed from error output and never logged.
+- **Data exposure**: with the Gemini backend, resume/JD text is sent to Google. Use `--agent ollama` to keep everything local. Always handle candidate data per your legal/privacy obligations.
 
 ## Technologies Used
--   Python 3
--   Google Gemini API (for LLM processing)
--   Ollama (for local LLM processing, e.g., Qwen)
--   PyPDF2 (for PDF parsing)
--   python-dotenv (for environment variable management)
--   fpdf2 (for generating sample PDF resumes)
--   Git for version control
+- Python 3.9+
+- `google-genai` (Google Gemini API)
+- `ollama` (local LLM, e.g. Qwen)
+- `pypdf` (PDF parsing; `PyPDF2` fallback)
+- `python-dotenv` (environment variables)
+- `fpdf2` (sample PDF generation)
 
 ## Setup and Installation
 
@@ -27,56 +36,82 @@ This project is an AI-powered resume screening tool designed to automate and str
 git clone https://github.com/YOUR_GITHUB_USERNAME/resume-screener.git
 cd resume-screener
 ```
-*(Note: If you are already in the project directory, you can skip `git clone` and `cd`.)*
 
 ### 2. Install Dependencies
-Ensure you have Python 3 installed. Then, install the required Python libraries:
 ```bash
 pip install -r requirements.txt
 ```
 
 ### 3. Configure Environment Variables
-Create a file named `.env` in the project root directory and add your AI agent configurations:
+Create a `.env` in the project root (it is gitignored):
 
-#### For Google Gemini:
+#### Google Gemini
 ```dotenv
 GOOGLE_API_KEY="your_gemini_api_key_here"
+# optional overrides:
+# GEMINI_MODEL="gemini-3-flash-preview"
 ```
+(`GEMINI_API_KEY` is accepted as an alias.)
 
-#### For Ollama (Local LLM):
-Ensure Ollama is installed, running, and you have downloaded the `qwen3-vl:2b` model (or similar compatible model used in `screener.py`).
+#### Ollama (local)
+Install Ollama, run it, and pull a model. The screener uses the `ollama`
+**Python** package, which `pip install -r requirements.txt` provides (or
+`pip install ollama`).
 ```bash
-ollama run qwen3-vl:2b
+ollama pull qwen3-vl:2b     # default model (or any model you have, e.g. `ollama pull qwen2.5-coder:1.5b`)
 ```
-Then, add the host to your `.env` file:
 ```dotenv
-OLLAMA_HOST="http://localhost:11434" # Or your Ollama host
+# optional; defaults to http://localhost:11434
+OLLAMA_HOST="http://localhost:11434"
+# optional; defaults to qwen3-vl:2b. Any pulled Ollama model works, e.g.:
+# OLLAMA_MODEL="qwen2.5-coder:1.5b"
 ```
-*(Replace placeholders with your actual API key and Ollama host.)*
+`--model NAME` overrides `OLLAMA_MODEL`. The default `qwen3-vl:2b` is a small
+vision model; text-only instruct/coder models also work. Smaller models
+(e.g. `qwen2.5-coder:1.5b`) are faster but produce noisier structured output
+and scores — scores are still clamped/validated and output stays advisory.
 
 ## Usage
+1. **Place Job Description**: a `.txt` or `.pdf` file in `jd/`.
+2. **Place Resumes**: PDF resumes in `resumes/`. (Generate samples with `python generate_resumes.py`.)
+3. **Run**:
+```bash
+python screener.py --agent gemini      # Google Gemini
+python screener.py --agent ollama      # local Ollama
+```
 
-1.  **Place Job Description**: Put your job description text file (e.g., `job_description.txt`) or PDF in the `jd/` directory.
-2.  **Place Resumes**: Place candidate resumes (PDF format) in the `resumes/` directory.
-    *(Sample resumes can be generated using `python generate_resumes.py`)*
-3.  **Run the Screener**: Execute the `screener.py` script, specifying your preferred AI agent:
-
-    #### Using Google Gemini:
-    ```bash
-    python screener.py --agent gemini
-    ```
-
-    #### Using Ollama:
-    ```bash
-    python screener.py --agent ollama
-    ```
+### Options
+```
+--agent {gemini,ollama}     AI backend (default gemini; or $SCREENER_AGENT)
+--jd-dir DIR                job-description directory (default jd)
+--resumes-dir DIR           resumes directory (default resumes)
+--output-dir DIR            output directory (default output)
+--output-file NAME          CSV filename (default shortlisted_candidates.csv)
+--model NAME                model name (overrides GEMINI_MODEL / OLLAMA_MODEL)
+--shortlist-threshold N     overall score >= N to shortlist (default 70)
+--max-resumes N             process at most N resumes
+--require-skill-grounding   require matched skills to appear in raw resume text
+                            (blocks hallucinated/injected skills; may reduce synonym matching)
+--version                   print version and exit
+```
 
 ## Output
-The screening results will be saved in a CSV file named `shortlisted_candidates.csv` in the `output/` directory. This file will contain candidate names, various score percentages, shortlisting status, and AI-generated feedback.
-
-## Example Output (shortlisted_candidates.csv)
+Results are saved to `output/shortlisted_candidates.csv`:
 ```csv
 Candidate Name,Overall Score,Skill Match %,Experience Match %,Role Relevance %,Shortlisted (Yes/No),Feedback Notes
-John Doe,85,90,80,85,Yes,"Strong match on skills and experience, highly relevant past roles."
-Jane Smith,65,70,60,65,No,"Good foundational skills, but less experience than required and roles not perfectly aligned."
+John Doe,92,100,100,85,Yes,"Solid candidate with relevant experience."
+Jane Smith,65,33,100,85,No,"Good foundational skills, but less experience than required."
 ```
+Scores are 0–100. `Shortlisted` = `Overall Score >= --shortlist-threshold`. Resumes that can't be read/parsed are skipped (and counted); a failed feedback/relevance call degrades gracefully rather than dropping the candidate.
+
+## Generating sample resumes
+```bash
+python generate_resumes.py   # writes resumes/john_doe_resume.pdf and resumes/jane_smith_resume.pdf
+```
+
+## Tests
+Offline test suite (no live LLM needed); requires `pytest`:
+```bash
+python -m pytest -q
+```
+Covers prompt-injection hardening, CSV-injection sanitization, robust LLM-output/JSON parsing, score clamping, null/type tolerance, defensive PDF handling, symlink containment, atomic output, secret scrubbing, skill matching/grounding, and an end-to-end `main()` run with a stub agent.
